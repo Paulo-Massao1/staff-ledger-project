@@ -43,8 +43,6 @@ tests/
   unit/                Isolated component and function tests
   integration/         API and database integration tests
   e2e/                 End-to-end user-flow tests
-docs/
-  team-contributions/  Team contribution documentation
 public/                Static assets
 ```
 
