@@ -1,10 +1,5 @@
-import { AppShell } from "@/components/layout/app-shell";
-import { Dashboard } from "@/features/dashboard/components/dashboard";
+import { redirect } from "next/navigation";
 
 export default function HomePage() {
-  return (
-    <AppShell>
-      <Dashboard />
-    </AppShell>
-  );
+  redirect("/login");
 }

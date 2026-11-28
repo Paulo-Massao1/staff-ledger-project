@@ -33,7 +33,7 @@ const navigationItems: NavigationItem[] = [
   {
     label: "Dashboard",
     icon: LayoutDashboard,
-    href: "/",
+    href: "/dashboard",
     available: true,
   },
   {
@@ -79,10 +79,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       <ul className="mt-3 space-y-1">
         {navigationItems.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
+          const isActive = pathname.startsWith(item.href);
 
           if (!item.available) {
             return (
