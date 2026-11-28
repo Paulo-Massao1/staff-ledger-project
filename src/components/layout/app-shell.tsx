@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -39,7 +40,7 @@ const navigationItems: NavigationItem[] = [
     label: "Employee directory",
     icon: Users,
     href: "/employees",
-    available: false,
+    available: true,
   },
   {
     label: "My profile",
@@ -68,6 +69,8 @@ const navigationItems: NavigationItem[] = [
 ];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+
   return (
     <nav aria-label="Primary navigation" className="mt-9">
       <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
@@ -76,6 +79,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       <ul className="mt-3 space-y-1">
         {navigationItems.map((item) => {
           const Icon = item.icon;
+          const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
 
           if (!item.available) {
             return (
@@ -96,10 +100,17 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
               <Link
                 href={item.href}
                 onClick={onNavigate}
-                aria-current="page"
-                className="flex items-center gap-3 rounded-lg bg-white/10 px-3 py-2.5 text-sm font-semibold text-white shadow-[inset_3px_0_0_#34d399] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                  isActive
+                    ? "bg-white/10 text-white shadow-[inset_3px_0_0_#34d399] hover:bg-white/15"
+                    : "text-slate-400 hover:bg-white/[0.07] hover:text-white"
+                }`}
               >
-                <Icon className="size-[1.125rem] text-emerald-300" strokeWidth={2} />
+                <Icon
+                  className={`size-[1.125rem] ${isActive ? "text-emerald-300" : "text-slate-500"}`}
+                  strokeWidth={isActive ? 2 : 1.8}
+                />
                 <span>{item.label}</span>
               </Link>
             </li>
