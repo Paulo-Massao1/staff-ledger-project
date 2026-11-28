@@ -54,7 +54,14 @@ Both developers should agree on API request and response formats and shared Type
 
 ## Local development
 
-Setup commands and environment variable instructions will be added when the Next.js application and Supabase project are initialized. Secrets and local environment files must not be committed.
+Install the dependencies and start the development server:
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser. Supabase environment variable instructions will be added when the Back-End project is configured. Secrets and local environment files must not be committed.
 
 ## Academic project
 
