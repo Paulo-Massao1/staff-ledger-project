@@ -13,17 +13,20 @@ const securityHighlights = [
   {
     icon: ShieldCheck,
     title: "Role-based access",
-    description: "Every account sees only the employee information it is authorized to access.",
+    description:
+      "Every account sees only the employee information it is authorized to access.",
   },
   {
     icon: Database,
     title: "One reliable record",
-    description: "Employee details, departments, and status stay consistent across the organization.",
+    description:
+      "Employee details, departments, and status stay consistent across the organization.",
   },
   {
     icon: BadgeCheck,
     title: "Auditable changes",
-    description: "Position and salary updates keep a clear record instead of replacing the past.",
+    description:
+      "Position and salary updates keep a clear record instead of replacing the past.",
   },
 ];
 
@@ -52,7 +55,8 @@ export default function LoginPage() {
             Employee records your team can trust.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">
-            StaffLedger gives HR a secure place to manage employee information while keeping access clear and accountable.
+            StaffLedger gives HR a secure place to manage employee information
+            while keeping access clear and accountable.
           </p>
 
           <ul className="mt-10 space-y-5">
@@ -62,10 +66,16 @@ export default function LoginPage() {
               return (
                 <li key={item.title} className="flex gap-4">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-300/10 text-emerald-300">
-                    <Icon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                    <Icon
+                      className="size-5"
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
                   </span>
                   <div>
-                    <p className="text-base font-semibold text-white">{item.title}</p>
+                    <p className="text-base font-semibold text-white">
+                      {item.title}
+                    </p>
                     <p className="mt-1 max-w-md text-sm leading-6 text-slate-400">
                       {item.description}
                     </p>
@@ -93,7 +103,9 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <p className="text-sm font-semibold text-emerald-700">Welcome back</p>
+            <p className="text-sm font-semibold text-emerald-700">
+              Welcome back
+            </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
               Sign in to your workspace
             </h2>
@@ -107,7 +119,8 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-6 text-center text-sm leading-6 text-slate-500">
-            Need an account or cannot sign in? Contact your StaffLedger administrator.
+            Need an account or cannot sign in? Contact your StaffLedger
+            administrator.
           </p>
         </div>
       </section>

@@ -2,6 +2,7 @@
 
 import { ChevronDown, Search, SlidersHorizontal, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 
 import {
   employeeDirectory,
@@ -12,7 +13,9 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 const pageSize = 25;
 
 function getUniqueValues(key: "department" | "title") {
-  return [...new Set(employeeDirectory.map((employee) => employee[key]))].sort();
+  return [
+    ...new Set(employeeDirectory.map((employee) => employee[key])),
+  ].sort();
 }
 
 function EmployeeStatusBadge({ status }: Pick<DirectoryEmployee, "status">) {
@@ -21,7 +24,9 @@ function EmployeeStatusBadge({ status }: Pick<DirectoryEmployee, "status">) {
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-        isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+        isActive
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-slate-100 text-slate-600"
       }`}
     >
       {status}
@@ -36,7 +41,9 @@ function EmployeeIdentity({ employee }: { employee: DirectoryEmployee }) {
         {employee.initials}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-slate-900">{employee.fullName}</p>
+        <p className="truncate text-sm font-semibold text-slate-900">
+          {employee.fullName}
+        </p>
         <p className="truncate text-xs text-slate-500">{employee.email}</p>
       </div>
     </div>
@@ -61,18 +68,27 @@ export function EmployeeDirectory() {
         !normalizedSearch ||
         employee.fullName.toLowerCase().includes(normalizedSearch) ||
         employee.employeeNumber.toLowerCase().includes(normalizedSearch);
-      const matchesDepartment = department === "all" || employee.department === department;
+      const matchesDepartment =
+        department === "all" || employee.department === department;
       const matchesTitle = title === "all" || employee.title === title;
       const matchesStatus = status === "all" || employee.status === status;
 
-      return matchesSearch && matchesDepartment && matchesTitle && matchesStatus;
+      return (
+        matchesSearch && matchesDepartment && matchesTitle && matchesStatus
+      );
     });
   }, [debouncedSearchTerm, department, status, title]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredEmployees.length / pageSize),
+  );
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const pageStart = (safeCurrentPage - 1) * pageSize;
-  const visibleEmployees = filteredEmployees.slice(pageStart, pageStart + pageSize);
+  const visibleEmployees = filteredEmployees.slice(
+    pageStart,
+    pageStart + pageSize,
+  );
   const firstResult = filteredEmployees.length === 0 ? 0 : pageStart + 1;
   const lastResult = Math.min(pageStart + pageSize, filteredEmployees.length);
 
@@ -92,7 +108,9 @@ export function EmployeeDirectory() {
     <section aria-labelledby="employee-directory-title">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-emerald-700">People directory</p>
+          <p className="text-sm font-semibold text-emerald-700">
+            People directory
+          </p>
           <h1
             id="employee-directory-title"
             className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl"
@@ -100,7 +118,8 @@ export function EmployeeDirectory() {
             Employees
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-            Find colleagues by name or employee number and narrow results by role, department, or status.
+            Find colleagues by name or employee number and narrow results by
+            role, department, or status.
           </p>
         </div>
         <div className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
@@ -180,23 +199,55 @@ export function EmployeeDirectory() {
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    <th scope="col" className="px-6 py-3.5">Employee</th>
-                    <th scope="col" className="px-6 py-3.5">Employee number</th>
-                    <th scope="col" className="px-6 py-3.5">Title</th>
-                    <th scope="col" className="px-6 py-3.5">Department</th>
-                    <th scope="col" className="px-6 py-3.5">Location</th>
-                    <th scope="col" className="px-6 py-3.5">Status</th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Employee
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Employee number
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Title
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Department
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Location
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {visibleEmployees.map((employee) => (
-                    <tr key={employee.id} className="transition-colors hover:bg-slate-50/80">
-                      <td className="px-6 py-4"><EmployeeIdentity employee={employee} /></td>
-                      <td className="px-6 py-4 text-sm font-medium text-slate-600">{employee.employeeNumber}</td>
-                      <td className="px-6 py-4 text-sm text-slate-700">{employee.title}</td>
-                      <td className="px-6 py-4 text-sm text-slate-700">{employee.department}</td>
-                      <td className="px-6 py-4 text-sm text-slate-600">{employee.location}</td>
-                      <td className="px-6 py-4"><EmployeeStatusBadge status={employee.status} /></td>
+                    <tr
+                      key={employee.id}
+                      className="transition-colors hover:bg-slate-50/80"
+                    >
+                      <td className="px-6 py-4">
+                        <Link
+                          href={`/employees/${employee.id}`}
+                          className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        >
+                          <EmployeeIdentity employee={employee} />
+                        </Link>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-medium text-slate-600">
+                        {employee.employeeNumber}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700">
+                        {employee.title}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700">
+                        {employee.department}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-600">
+                        {employee.location}
+                      </td>
+                      <td className="px-6 py-4">
+                        <EmployeeStatusBadge status={employee.status} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -206,24 +257,41 @@ export function EmployeeDirectory() {
             <ul className="divide-y divide-slate-100 md:hidden">
               {visibleEmployees.map((employee) => (
                 <li key={employee.id} className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <EmployeeIdentity employee={employee} />
-                    <EmployeeStatusBadge status={employee.status} />
-                  </div>
-                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                    <div>
-                      <dt className="text-xs font-medium text-slate-500">Employee number</dt>
-                      <dd className="mt-1 font-medium text-slate-700">{employee.employeeNumber}</dd>
+                  <Link
+                    href={`/employees/${employee.id}`}
+                    className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <EmployeeIdentity employee={employee} />
+                      <EmployeeStatusBadge status={employee.status} />
                     </div>
-                    <div>
-                      <dt className="text-xs font-medium text-slate-500">Department</dt>
-                      <dd className="mt-1 text-slate-700">{employee.department}</dd>
-                    </div>
-                    <div className="col-span-2">
-                      <dt className="text-xs font-medium text-slate-500">Title</dt>
-                      <dd className="mt-1 text-slate-700">{employee.title}</dd>
-                    </div>
-                  </dl>
+                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Employee number
+                        </dt>
+                        <dd className="mt-1 font-medium text-slate-700">
+                          {employee.employeeNumber}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Department
+                        </dt>
+                        <dd className="mt-1 text-slate-700">
+                          {employee.department}
+                        </dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-xs font-medium text-slate-500">
+                          Title
+                        </dt>
+                        <dd className="mt-1 text-slate-700">
+                          {employee.title}
+                        </dd>
+                      </div>
+                    </dl>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -233,9 +301,12 @@ export function EmployeeDirectory() {
             <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
               <Search className="size-5" aria-hidden="true" />
             </span>
-            <h2 className="mt-4 text-base font-semibold text-slate-900">No employees found</h2>
+            <h2 className="mt-4 text-base font-semibold text-slate-900">
+              No employees found
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Try a different search term or clear the filters to see the complete directory.
+              Try a different search term or clear the filters to see the
+              complete directory.
             </p>
             <button
               type="button"
@@ -249,8 +320,15 @@ export function EmployeeDirectory() {
 
         <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-sm text-slate-500">
-            Showing <span className="font-semibold text-slate-700">{firstResult}–{lastResult}</span> of{" "}
-            <span className="font-semibold text-slate-700">{filteredEmployees.length}</span> employees
+            Showing{" "}
+            <span className="font-semibold text-slate-700">
+              {firstResult}–{lastResult}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-700">
+              {filteredEmployees.length}
+            </span>{" "}
+            employees
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -267,7 +345,9 @@ export function EmployeeDirectory() {
             <button
               type="button"
               disabled={safeCurrentPage === totalPages}
-              onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+              onClick={() =>
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
+              }
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Next
@@ -287,7 +367,13 @@ type FilterSelectProps = {
   onChange: (value: string) => void;
 };
 
-function FilterSelect({ label, allLabel, value, options, onChange }: FilterSelectProps) {
+function FilterSelect({
+  label,
+  allLabel,
+  value,
+  options,
+  onChange,
+}: FilterSelectProps) {
   return (
     <label className="relative block">
       <span className="sr-only">{label}</span>
@@ -298,7 +384,9 @@ function FilterSelect({ label, allLabel, value, options, onChange }: FilterSelec
       >
         <option value="all">{allLabel}</option>
         {options.map((option) => (
-          <option key={option} value={option}>{option}</option>
+          <option key={option} value={option}>
+            {option}
+          </option>
         ))}
       </select>
       <ChevronDown

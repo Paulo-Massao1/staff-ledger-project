@@ -48,7 +48,10 @@ export function LoginForm() {
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label htmlFor="email" className="block text-sm font-semibold text-slate-800">
+        <label
+          htmlFor="email"
+          className="block text-sm font-semibold text-slate-800"
+        >
           Work email
         </label>
         <div className="relative mt-2">
@@ -83,10 +86,15 @@ export function LoginForm() {
 
       <div>
         <div className="flex items-center justify-between gap-4">
-          <label htmlFor="password" className="block text-sm font-semibold text-slate-800">
+          <label
+            htmlFor="password"
+            className="block text-sm font-semibold text-slate-800"
+          >
             Password
           </label>
-          <span className="text-sm text-slate-500">Provided by your administrator</span>
+          <span className="text-sm text-slate-500">
+            Provided by your administrator
+          </span>
         </div>
         <div className="relative mt-2">
           <LockKeyhole
@@ -124,7 +132,10 @@ export function LoginForm() {
           </button>
         </div>
         {errors.password && (
-          <p id="password-error" className="mt-2 text-sm font-medium text-red-700">
+          <p
+            id="password-error"
+            className="mt-2 text-sm font-medium text-red-700"
+          >
             {errors.password}
           </p>
         )}
@@ -137,7 +148,10 @@ export function LoginForm() {
         Sign in
       </button>
 
-      <p aria-live="polite" className="min-h-6 text-center text-sm font-medium text-emerald-700">
+      <p
+        aria-live="polite"
+        className="min-h-6 text-center text-sm font-medium text-emerald-700"
+      >
         {formMessage}
       </p>
     </form>

@@ -8,7 +8,9 @@ export function Dashboard() {
   return (
     <section aria-labelledby="dashboard-title">
       <div>
-        <p className="text-sm font-semibold text-emerald-700">Workspace overview</p>
+        <p className="text-sm font-semibold text-emerald-700">
+          Workspace overview
+        </p>
         <h1
           id="dashboard-title"
           className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl"
@@ -16,7 +18,8 @@ export function Dashboard() {
           Good morning, Jordan.
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-          Here is the latest view of your workforce and employee record activity.
+          Here is the latest view of your workforce and employee record
+          activity.
         </p>
       </div>
 

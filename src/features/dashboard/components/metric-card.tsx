@@ -42,7 +42,9 @@ export function MetricCard({ metric }: MetricCardProps) {
             {metric.trend}
           </span>
         )}
-        <span className="text-xs leading-5 text-slate-500">{metric.detail}</span>
+        <span className="text-xs leading-5 text-slate-500">
+          {metric.detail}
+        </span>
       </div>
     </article>
   );

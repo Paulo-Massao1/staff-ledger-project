@@ -27,7 +27,9 @@ export function DepartmentDistribution() {
         {departmentSummaries.map((department) => (
           <li key={department.name}>
             <div className="flex items-center justify-between gap-4 text-sm">
-              <span className="font-medium text-slate-700">{department.name}</span>
+              <span className="font-medium text-slate-700">
+                {department.name}
+              </span>
               <span className="tabular-nums text-slate-500">
                 {department.employeeCount} · {department.percentage}%
               </span>

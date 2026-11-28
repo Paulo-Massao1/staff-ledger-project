@@ -46,25 +46,25 @@ const navigationItems: NavigationItem[] = [
     label: "My profile",
     icon: UserRound,
     href: "/profile",
-    available: false,
+    available: true,
   },
   {
     label: "Departments",
     icon: Building2,
     href: "/departments",
-    available: false,
+    available: true,
   },
   {
     label: "Change history",
     icon: History,
     href: "/history",
-    available: false,
+    available: true,
   },
   {
     label: "User access",
     icon: ShieldCheck,
     href: "/users",
-    available: false,
+    available: true,
   },
 ];
 
@@ -79,7 +79,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       <ul className="mt-3 space-y-1">
         {navigationItems.map((item) => {
           const Icon = item.icon;
-          const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const isActive =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(item.href);
 
           if (!item.available) {
             return (
@@ -133,7 +136,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             JL
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">Jordan Lee</p>
+            <p className="truncate text-sm font-semibold text-white">
+              Jordan Lee
+            </p>
             <p className="truncate text-xs text-slate-400">HR Manager</p>
           </div>
         </div>
@@ -205,7 +210,9 @@ export function AppShell({ children }: AppShellProps) {
 
             <div className="flex items-center gap-3">
               <span className="hidden text-right sm:block">
-                <span className="block text-sm font-semibold text-slate-900">Jordan Lee</span>
+                <span className="block text-sm font-semibold text-slate-900">
+                  Jordan Lee
+                </span>
                 <span className="block text-xs text-slate-500">HR access</span>
               </span>
               <span className="grid size-9 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">
