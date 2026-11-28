@@ -73,7 +73,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav aria-label="Primary navigation" className="mt-9">
-      <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+      <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
         Workspace
       </p>
       <ul className="mt-3 space-y-1">
@@ -106,12 +106,14 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
                   isActive
-                    ? "bg-white/10 text-white shadow-[inset_3px_0_0_#34d399] hover:bg-white/15"
-                    : "text-slate-400 hover:bg-white/[0.07] hover:text-white"
+                    ? "bg-white/10 shadow-[inset_3px_0_0_#34d399] hover:bg-white/15"
+                    : "hover:bg-white/[0.07]"
                 }`}
+                style={{ color: isActive ? "#ffffff" : "#cbd5e1" }}
               >
                 <Icon
-                  className={`size-[1.125rem] ${isActive ? "text-emerald-300" : "text-slate-500"}`}
+                  className="size-[1.125rem]"
+                  style={{ color: isActive ? "#6ee7b7" : "#94a3b8" }}
                   strokeWidth={isActive ? 2 : 1.8}
                 />
                 <span>{item.label}</span>
@@ -126,11 +128,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex h-full flex-col px-5 py-6">
-      <BrandMark />
-      <Navigation onNavigate={onNavigate} />
+    <div className="flex h-full flex-col overflow-y-auto px-5 py-6">
+      <div className="shrink-0">
+        <BrandMark />
+        <Navigation onNavigate={onNavigate} />
+      </div>
 
-      <div className="mt-auto border-t border-white/10 pt-5">
+      <div className="mt-auto shrink-0 border-t border-white/10 pt-5">
         <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-700 text-sm font-semibold text-slate-100">
             JL
