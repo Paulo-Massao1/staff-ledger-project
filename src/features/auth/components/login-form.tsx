@@ -1,7 +1,10 @@
 "use client";
 
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+
+import { createClient } from "@/lib/supabase/client";
 
 type LoginErrors = {
   email?: string;
@@ -27,14 +30,17 @@ function getLoginErrors(formData: FormData): LoginErrors {
 }
 
 export function LoginForm() {
+  const router = useRouter();
   const [errors, setErrors] = useState<LoginErrors>({});
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const nextErrors = getLoginErrors(new FormData(event.currentTarget));
+    const formData = new FormData(event.currentTarget);
+    const nextErrors = getLoginErrors(formData);
     setErrors(nextErrors);
     setFormMessage("");
 
@@ -42,7 +48,46 @@ export function LoginForm() {
       return;
     }
 
-    setFormMessage("Sign-in is ready to connect to Supabase Auth.");
+    setIsSubmitting(true);
+    const supabase = createClient();
+    let signedIn = false;
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: String(formData.get("email")).trim(),
+        password: String(formData.get("password")),
+      });
+
+      if (error) {
+        setFormMessage(
+          "Unable to sign in. Check your credentials and try again.",
+        );
+        return;
+      }
+
+      signedIn = true;
+
+      const response = await fetch("/api/me", { cache: "no-store" });
+      if (!response.ok) {
+        await supabase.auth.signOut();
+        setFormMessage(
+          response.status === 401
+            ? "Your session could not be verified. Please try signing in again."
+            : response.status === 403
+              ? "Your account does not have an authorized profile. Contact your administrator."
+              : "Account verification is temporarily unavailable. Check the server configuration and try again.",
+        );
+        return;
+      }
+
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      if (signedIn) await supabase.auth.signOut().catch(() => {});
+      setFormMessage("Unable to connect. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -143,9 +188,10 @@ export function LoginForm() {
 
       <button
         type="submit"
+        disabled={isSubmitting}
         className="flex h-12 w-full items-center justify-center rounded-xl bg-slate-950 px-5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgba(15,23,42,0.8)] transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
       >
-        Sign in
+        {isSubmitting ? "Signing in..." : "Sign in"}
       </button>
 
       <p
