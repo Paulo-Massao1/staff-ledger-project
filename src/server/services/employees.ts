@@ -3,6 +3,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { z } from "zod";
 import type { employeeListQuerySchema } from "@/server/validation/employee-list";
+import type { employeeCreateSchema } from "@/server/validation/employee-create";
+import type { employeeUpdateSchema } from "@/server/validation/employee-update";
 
 type EmployeeListQuery = z.infer<typeof employeeListQuerySchema>;
 
@@ -51,4 +53,47 @@ export async function listEmployees(filters: EmployeeListQuery) {
       totalPages: Math.ceil(totalItems / pageSize),
     },
   };
+}
+
+// This detail query includes salary and must only be called after authorization.
+export async function getEmployee(employeeId: string) {
+  const { data, error } = await createAdminClient()
+    .from("employees")
+    .select(
+      "id, employee_number, first_name, last_name, email, position, salary, hire_date, status, department_id, created_at, updated_at, updated_by, departments(id, name)",
+    )
+    .eq("id", employeeId)
+    .maybeSingle();
+
+  if (error) throw new Error("Employee detail query failed.");
+  return data;
+}
+
+// Return the database error to the route so it can safely map constraint failures.
+export async function createEmployee(
+  input: z.infer<typeof employeeCreateSchema>,
+) {
+  return createAdminClient()
+    .from("employees")
+    .insert(input)
+    .select(
+      "id, employee_number, first_name, last_name, email, position, salary, hire_date, status, department_id, created_at, updated_at, updated_by, departments(id, name)",
+    )
+    .single();
+}
+
+// The verified user ID is server supplied; the database trigger records history.
+export async function updateEmployee(
+  employeeId: string,
+  input: z.infer<typeof employeeUpdateSchema>,
+  userId: string,
+) {
+  return createAdminClient()
+    .from("employees")
+    .update({ ...input, updated_by: userId })
+    .eq("id", employeeId)
+    .select(
+      "id, employee_number, first_name, last_name, email, position, salary, hire_date, status, department_id, created_at, updated_at, updated_by, departments(id, name)",
+    )
+    .maybeSingle();
 }
