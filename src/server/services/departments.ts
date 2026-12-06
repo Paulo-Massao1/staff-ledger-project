@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { z } from "zod";
 import type { departmentCreateSchema } from "@/server/validation/department";
+import type { departmentUpdateSchema } from "@/server/validation/department";
 
 /** List departments after the calling route has authorized the user. */
 export async function listDepartments(page: number, pageSize: number) {
@@ -36,4 +37,27 @@ export async function createDepartment(
     .insert(input)
     .select("id, name, description, created_at")
     .single();
+}
+
+/** Update one department after the route verifies administrator access. */
+export async function updateDepartment(
+  departmentId: string,
+  input: z.infer<typeof departmentUpdateSchema>,
+) {
+  return createAdminClient()
+    .from("departments")
+    .update(input)
+    .eq("id", departmentId)
+    .select("id, name, description, created_at")
+    .maybeSingle();
+}
+
+/** The foreign key prevents deletion while employees reference this department. */
+export async function deleteDepartment(departmentId: string) {
+  return createAdminClient()
+    .from("departments")
+    .delete()
+    .eq("id", departmentId)
+    .select("id")
+    .maybeSingle();
 }
