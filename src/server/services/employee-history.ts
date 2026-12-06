@@ -43,3 +43,29 @@ export async function listEmployeeHistory(
     },
   };
 }
+
+/** List position and salary changes across employees after authorization. */
+export async function listHistory(page: number, pageSize: number) {
+  const from = (page - 1) * pageSize;
+  const { data, error, count } = await createAdminClient()
+    .from("employee_history")
+    .select(
+      "id, employee_id, old_position, new_position, old_salary, new_salary, changed_by, changed_at, employees(id, employee_number, first_name, last_name), profiles(id, full_name)",
+      { count: "exact" },
+    )
+    .order("changed_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + pageSize - 1);
+
+  if (error) throw new Error("History query failed.");
+  const totalItems = count ?? 0;
+  return {
+    data,
+    pagination: {
+      page,
+      pageSize,
+      totalItems,
+      totalPages: Math.ceil(totalItems / pageSize),
+    },
+  };
+}
