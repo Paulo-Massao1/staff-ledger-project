@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { apiRequest } from "@/lib/api-client";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type { PaginatedResponse } from "@/types/api";
 
 type HistoryEntry = {
@@ -27,6 +28,8 @@ const salary = (value: number) =>
 
 export function ChangeHistory() {
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [result, setResult] = useState<PaginatedResponse<HistoryEntry> | null>(
     null,
   );
@@ -34,10 +37,12 @@ export function ChangeHistory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest<PaginatedResponse<HistoryEntry>>(
-      `/api/history?page=${page}&pageSize=25`,
-      { signal: controller.signal, cache: "no-store" },
-    )
+    const params = new URLSearchParams({ page: String(page), pageSize: "25" });
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+    apiRequest<PaginatedResponse<HistoryEntry>>(`/api/history?${params}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
       .then((response) => {
         if (!controller.signal.aborted) {
           setResult(response);
@@ -51,13 +56,28 @@ export function ChangeHistory() {
         }
       });
     return () => controller.abort();
-  }, [page]);
+  }, [page, debouncedSearch]);
 
   return (
     <section
       aria-label="Employee change history"
       className="mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
+      <div className="border-b border-slate-100 p-5">
+        <label className="block text-sm font-semibold text-slate-700">
+          Search employee
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Name or employee number"
+            className="mt-3 block h-11 w-full max-w-xl rounded-xl border border-slate-300 px-3 text-base"
+          />
+        </label>
+      </div>
       {error ? (
         <p role="alert" className="p-6 text-red-700">
           {error}

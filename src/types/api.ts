@@ -1,4 +1,4 @@
-export type UserRole = "employee" | "hr" | "admin";
+export type UserRole = "hr_staff" | "admin";
 
 export type ApiError = {
   code: string;

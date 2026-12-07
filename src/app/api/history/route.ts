@@ -9,6 +9,7 @@ const headers = { "Cache-Control": "no-store" };
 const paginationSchema = employeeListQuerySchema.pick({
   page: true,
   pageSize: true,
+  search: true,
 });
 
 export async function GET(request: NextRequest) {
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   for (const key of params.keys()) {
     if (
-      (key !== "page" && key !== "pageSize") ||
+      (key !== "page" && key !== "pageSize" && key !== "search") ||
       params.getAll(key).length !== 1
     ) {
       return NextResponse.json(
@@ -53,7 +54,11 @@ export async function GET(request: NextRequest) {
 
   try {
     return NextResponse.json(
-      await listHistory(parsed.data.page, parsed.data.pageSize),
+      await listHistory(
+        parsed.data.page,
+        parsed.data.pageSize,
+        parsed.data.search,
+      ),
       { headers },
     );
   } catch {

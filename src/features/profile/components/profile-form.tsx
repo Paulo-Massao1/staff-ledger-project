@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import type { ApiResponse } from "@/types/api";
 
-type Profile = { full_name: string; role: "admin" | "hr_staff" };
+type Profile = {
+  full_name: string;
+  role: "admin" | "hr_staff";
+  email: string | null;
+  created_at: string;
+};
 
 /** Show the verified application profile returned by the server. */
 export function ProfileForm() {
@@ -68,6 +73,20 @@ export function ProfileForm() {
           </p>
         </div>
       </div>
+      <dl className="mt-6 grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-2">
+        <div>
+          <dt className="text-sm text-slate-500">Work email</dt>
+          <dd className="mt-1 font-medium text-slate-900">
+            {profile.email ?? "Not available"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-500">Profile created</dt>
+          <dd className="mt-1 font-medium text-slate-900">
+            {new Date(profile.created_at).toLocaleDateString()}
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 }

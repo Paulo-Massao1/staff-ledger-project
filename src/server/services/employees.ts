@@ -28,7 +28,11 @@ export async function listEmployees(filters: EmployeeListQuery) {
   }
   // All supplied filters are combined, so each returned employee matches them all.
   if (departmentId) query = query.eq("department_id", departmentId);
-  if (position) query = query.eq("position", position);
+  // Match partial job titles without treating user-entered wildcards as patterns.
+  if (position) {
+    const escapedPosition = position.replace(/[\\%_]/g, "\\$&");
+    query = query.ilike("position", `%${escapedPosition}%`);
+  }
   if (status) query = query.eq("status", status);
 
   // Supabase ranges are zero-based and inclusive; the ID breaks name ties

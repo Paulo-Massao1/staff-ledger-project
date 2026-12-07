@@ -6,7 +6,16 @@ import { createClient } from "@/lib/supabase/server";
 export type AppRole = "admin" | "hr_staff";
 
 export type AuthResult =
-  | { ok: true; profile: { id: string; full_name: string; role: AppRole } }
+  | {
+      ok: true;
+      profile: {
+        id: string;
+        full_name: string;
+        role: AppRole;
+        email: string | null;
+        created_at: string;
+      };
+    }
   | { ok: false; status: 401 | 403 | 500; code: string; message: string };
 
 // Verify the session before using the privileged client to look up its profile.
@@ -27,7 +36,7 @@ export async function authorize(): Promise<AuthResult> {
   try {
     const { data: profile, error: profileError } = await createAdminClient()
       .from("profiles")
-      .select("id, full_name, role")
+      .select("id, full_name, role, created_at")
       .eq("id", userId)
       .maybeSingle();
 
@@ -56,6 +65,8 @@ export async function authorize(): Promise<AuthResult> {
         id: profile.id,
         full_name: profile.full_name,
         role: profile.role,
+        email: typeof data.claims.email === "string" ? data.claims.email : null,
+        created_at: profile.created_at,
       },
     };
   } catch {

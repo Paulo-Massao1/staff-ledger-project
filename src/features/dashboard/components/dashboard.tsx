@@ -13,6 +13,16 @@ type DashboardSummary = {
   activeEmployees: number;
   totalDepartments: number;
   totalRecordedChanges: number;
+  departments: { id: string; name: string; employees: { count: number }[] }[];
+  recentChanges: {
+    id: string;
+    old_position: string;
+    new_position: string;
+    old_salary: number;
+    new_salary: number;
+    changed_at: string;
+    employees: { first_name: string; last_name: string } | null;
+  }[];
 };
 
 export function Dashboard() {
@@ -102,6 +112,99 @@ export function Dashboard() {
           {metrics.map((metric) => (
             <MetricCard key={metric.label} metric={metric} />
           ))}
+        </div>
+      )}
+
+      {summary && (
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section
+            className="rounded-2xl border border-slate-200 bg-white p-6"
+            aria-labelledby="recent-changes-title"
+          >
+            <h2 id="recent-changes-title" className="text-lg font-semibold">
+              Recent record changes
+            </h2>
+            {summary.recentChanges.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-600">
+                No position or salary changes recorded.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-slate-100">
+                {summary.recentChanges.map((change) => (
+                  <li key={change.id} className="py-3 text-sm text-slate-700">
+                    <p className="font-semibold">
+                      {change.employees
+                        ? `${change.employees.first_name} ${change.employees.last_name}`
+                        : "Employee unavailable"}
+                    </p>
+                    <p>
+                      {change.old_position !== change.new_position &&
+                        "Position updated"}
+                      {change.old_position !== change.new_position &&
+                        change.old_salary !== change.new_salary &&
+                        " · "}
+                      {change.old_salary !== change.new_salary &&
+                        "Salary updated"}
+                    </p>
+                    <time
+                      dateTime={change.changed_at}
+                      className="text-slate-500"
+                    >
+                      {new Date(change.changed_at).toLocaleString()}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section
+            className="rounded-2xl border border-slate-200 bg-white p-6"
+            aria-labelledby="department-breakdown-title"
+          >
+            <h2
+              id="department-breakdown-title"
+              className="text-lg font-semibold"
+            >
+              Workforce by department
+            </h2>
+            {summary.departments.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-600">
+                No departments found.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-4">
+                {summary.departments.map((department) => {
+                  const count = department.employees[0]?.count ?? 0;
+                  const percentage = summary.totalEmployees
+                    ? Math.round((count / summary.totalEmployees) * 100)
+                    : 0;
+                  return (
+                    <li key={department.id}>
+                      <div className="flex justify-between gap-3 text-sm">
+                        <span>{department.name}</span>
+                        <span>
+                          {count} · {percentage}%
+                        </span>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-label={`${department.name}: ${count} employees`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={percentage}
+                        className="mt-2 h-2 rounded-full bg-slate-100"
+                      >
+                        <div
+                          className="h-full rounded-full bg-emerald-500"
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </div>
       )}
 

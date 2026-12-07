@@ -117,8 +117,8 @@ export function EmployeeDirectory() {
         Employees
       </h1>
       <p className="mt-3 text-base text-slate-600">
-        Search by name or employee number and filter by department, exact job
-        title, or status.
+        Search by name or employee number and filter by department, job title,
+        or status.
       </p>
       <Link
         href="/employees/new"
@@ -170,7 +170,7 @@ export function EmployeeDirectory() {
                 setPosition(event.target.value);
                 setPage(1);
               }}
-              placeholder="Exact job title"
+              placeholder="Search job title"
             />
           </label>
           <label className="text-sm font-semibold text-slate-700">
