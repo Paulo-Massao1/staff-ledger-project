@@ -7,7 +7,7 @@ export default function ProfilePage() {
       <PageHeader
         eyebrow="Personal workspace"
         title="My profile"
-        description="Review your employment information and keep your own contact details current."
+        description="Review your StaffLedger account and access role."
       />
       <ProfileForm />
     </AppShell>

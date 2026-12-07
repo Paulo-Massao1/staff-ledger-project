@@ -7,7 +7,7 @@ export default function HistoryPage() {
       <PageHeader
         eyebrow="Audit trail"
         title="Change history"
-        description="Review the append-only record of employee, position, salary, and department changes."
+        description="Review recorded employee position and salary changes."
       />
       <ChangeHistory />
     </AppShell>
