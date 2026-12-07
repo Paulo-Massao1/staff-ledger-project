@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { apiRequest } from "@/lib/api-client";
@@ -119,6 +120,12 @@ export function EmployeeDirectory() {
         Search by name or employee number and filter by department, exact job
         title, or status.
       </p>
+      <Link
+        href="/employees/new"
+        className="mt-5 inline-block rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white"
+      >
+        Add employee
+      </Link>
 
       <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -215,9 +222,12 @@ export function EmployeeDirectory() {
                 {result.data.map((employee) => (
                   <tr key={employee.id}>
                     <td className="py-4 pr-4">
-                      <span className="block font-semibold text-slate-900">
+                      <Link
+                        href={`/employees/${employee.id}`}
+                        className="block font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                      >
                         {employee.first_name} {employee.last_name}
-                      </span>
+                      </Link>
                       <span className="text-slate-500">{employee.email}</span>
                     </td>
                     <td className="pr-4">{employee.employee_number}</td>
