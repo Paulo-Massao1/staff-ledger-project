@@ -5,7 +5,6 @@ import {
   History,
   LayoutDashboard,
   Menu,
-  ShieldCheck,
   UserRound,
   Users,
   X,
@@ -60,12 +59,6 @@ const navigationItems: NavigationItem[] = [
     label: "Change history",
     icon: History,
     href: "/history",
-    available: true,
-  },
-  {
-    label: "User access",
-    icon: ShieldCheck,
-    href: "/users",
     available: true,
   },
 ];

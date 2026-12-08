@@ -5,7 +5,7 @@ export default function DepartmentsPage() {
   return (
     <AppShell>
       <PageHeader
-        eyebrow="Admin workspace"
+        eyebrow="Employee records"
         title="Departments"
         description="Create and review the departments used to organize employee records."
       />

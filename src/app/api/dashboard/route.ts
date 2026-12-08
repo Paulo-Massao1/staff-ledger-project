@@ -2,7 +2,10 @@
 import { NextResponse } from "next/server";
 
 import { authorize } from "@/server/auth/authorize";
-import { getDashboardSummary } from "@/server/services/dashboard";
+import {
+  getDashboardDetails,
+  getDashboardSummary,
+} from "@/server/services/dashboard";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -17,10 +20,11 @@ export async function GET() {
   }
 
   try {
-    return NextResponse.json(
-      { data: await getDashboardSummary() },
-      { headers },
-    );
+    const [summary, details] = await Promise.all([
+      getDashboardSummary(),
+      getDashboardDetails(),
+    ]);
+    return NextResponse.json({ data: { ...summary, ...details } }, { headers });
   } catch {
     console.error("Unable to load dashboard summary.");
     return NextResponse.json(

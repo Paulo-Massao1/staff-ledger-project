@@ -45,14 +45,28 @@ export async function listEmployeeHistory(
 }
 
 /** List position and salary changes across employees after authorization. */
-export async function listHistory(page: number, pageSize: number) {
+export async function listHistory(
+  page: number,
+  pageSize: number,
+  search?: string,
+) {
   const from = (page - 1) * pageSize;
-  const { data, error, count } = await createAdminClient()
+  let query = createAdminClient()
     .from("employee_history")
     .select(
-      "id, employee_id, old_position, new_position, old_salary, new_salary, changed_by, changed_at, employees(id, employee_number, first_name, last_name), profiles(id, full_name)",
+      "id, employee_id, old_position, new_position, old_salary, new_salary, changed_by, changed_at, employees!inner(id, employee_number, first_name, last_name), profiles(id, full_name)",
       { count: "exact" },
-    )
+    );
+  if (search) {
+    // Each search term must match the related employee's name or number.
+    for (const term of search.split(/\s+/)) {
+      query = query.or(
+        `first_name.ilike.%${term}%,last_name.ilike.%${term}%,employee_number.ilike.%${term}%`,
+        { referencedTable: "employees" },
+      );
+    }
+  }
+  const { data, error, count } = await query
     .order("changed_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + pageSize - 1);

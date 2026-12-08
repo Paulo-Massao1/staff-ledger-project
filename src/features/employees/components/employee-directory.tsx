@@ -1,398 +1,277 @@
 "use client";
 
-import { ChevronDown, Search, SlidersHorizontal, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import {
-  employeeDirectory,
-  type DirectoryEmployee,
-} from "@/features/employees/data/employee-directory-data";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { apiRequest } from "@/lib/api-client";
+import type { PaginatedResponse } from "@/types/api";
 
+type Employee = {
+  id: string;
+  employee_number: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  position: string;
+  status: "active" | "inactive";
+  departments: { id: string; name: string } | null;
+};
+type Department = { id: string; name: string };
 const pageSize = 25;
 
-function getUniqueValues(key: "department" | "title") {
-  return [
-    ...new Set(employeeDirectory.map((employee) => employee[key])),
-  ].sort();
-}
-
-function EmployeeStatusBadge({ status }: Pick<DirectoryEmployee, "status">) {
-  const isActive = status === "Active";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-        isActive
-          ? "bg-emerald-50 text-emerald-700"
-          : "bg-slate-100 text-slate-600"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
-
-function EmployeeIdentity({ employee }: { employee: DirectoryEmployee }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">
-        {employee.initials}
-      </span>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-slate-900">
-          {employee.fullName}
-        </p>
-        <p className="truncate text-xs text-slate-500">{employee.email}</p>
-      </div>
-    </div>
-  );
-}
-
 export function EmployeeDirectory() {
-  const departments = useMemo(() => getUniqueValues("department"), []);
-  const titles = useMemo(() => getUniqueValues("title"), []);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [department, setDepartment] = useState("all");
-  const [title, setTitle] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const debouncedSearchTerm = useDebouncedValue(searchTerm, 300);
+  const [search, setSearch] = useState("");
+  const [position, setPosition] = useState("");
+  const [department, setDepartment] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departmentError, setDepartmentError] = useState(false);
+  const [result, setResult] = useState<PaginatedResponse<Employee> | null>(
+    null,
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedPosition = useDebouncedValue(position, 300);
 
-  const filteredEmployees = useMemo(() => {
-    const normalizedSearch = debouncedSearchTerm.trim().toLowerCase();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadDepartments() {
+      try {
+        const all: Department[] = [];
+        let current = 1;
+        let totalPages = 1;
+        do {
+          const response = await apiRequest<PaginatedResponse<Department>>(
+            `/api/departments?page=${current}&pageSize=100`,
+            { signal: controller.signal, cache: "no-store" },
+          );
+          all.push(...response.data);
+          totalPages = response.pagination.totalPages;
+          current += 1;
+        } while (current <= totalPages);
+        setDepartments(all);
+      } catch {
+        if (!controller.signal.aborted) setDepartmentError(true);
+      }
+    }
+    void loadDepartments();
+    return () => controller.abort();
+  }, []);
 
-    return employeeDirectory.filter((employee) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        employee.fullName.toLowerCase().includes(normalizedSearch) ||
-        employee.employeeNumber.toLowerCase().includes(normalizedSearch);
-      const matchesDepartment =
-        department === "all" || employee.department === department;
-      const matchesTitle = title === "all" || employee.title === title;
-      const matchesStatus = status === "all" || employee.status === status;
-
-      return (
-        matchesSearch && matchesDepartment && matchesTitle && matchesStatus
-      );
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
     });
-  }, [debouncedSearchTerm, department, status, title]);
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+    if (debouncedPosition.trim())
+      params.set("position", debouncedPosition.trim());
+    if (department) params.set("departmentId", department);
+    if (status) params.set("status", status);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredEmployees.length / pageSize),
-  );
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const pageStart = (safeCurrentPage - 1) * pageSize;
-  const visibleEmployees = filteredEmployees.slice(
-    pageStart,
-    pageStart + pageSize,
-  );
-  const firstResult = filteredEmployees.length === 0 ? 0 : pageStart + 1;
-  const lastResult = Math.min(pageStart + pageSize, filteredEmployees.length);
+    async function loadEmployees() {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await apiRequest<PaginatedResponse<Employee>>(
+          `/api/employees?${params}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
+        if (!controller.signal.aborted) setResult(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setResult(null);
+          setError(
+            err instanceof Error ? err.message : "Unable to load employees.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void loadEmployees();
+    return () => controller.abort();
+  }, [debouncedSearch, debouncedPosition, department, status, page]);
 
-  function resetPage() {
-    setCurrentPage(1);
-  }
-
-  function clearFilters() {
-    setSearchTerm("");
-    setDepartment("all");
-    setTitle("all");
-    setStatus("all");
-    setCurrentPage(1);
-  }
+  const total = result?.pagination.totalItems ?? 0;
+  const totalPages = Math.max(1, result?.pagination.totalPages ?? 0);
+  const first = total && result?.data.length ? (page - 1) * pageSize + 1 : 0;
+  const last = first ? first + (result?.data.length ?? 0) - 1 : 0;
+  const inputClass =
+    "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900";
 
   return (
     <section aria-labelledby="employee-directory-title">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-emerald-700">
-            People directory
-          </p>
-          <h1
-            id="employee-directory-title"
-            className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl"
-          >
-            Employees
-          </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-            Find colleagues by name or employee number and narrow results by
-            role, department, or status.
-          </p>
-        </div>
-        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
-          <Users className="size-4" aria-hidden="true" />
-          {employeeDirectory.length} directory records
-        </div>
-      </div>
+      <p className="text-sm font-semibold text-emerald-700">People directory</p>
+      <h1
+        id="employee-directory-title"
+        className="mt-2 text-3xl font-semibold text-slate-950"
+      >
+        Employees
+      </h1>
+      <p className="mt-3 text-base text-slate-600">
+        Search by name or employee number and filter by department, job title,
+        or status.
+      </p>
+      <Link
+        href="/employees/new"
+        className="mt-5 inline-block rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white"
+      >
+        Add employee
+      </Link>
 
-      <div className="mt-8 rounded-2xl border border-slate-200 bg-white shadow-[0_16px_45px_-32px_rgba(15,23,42,0.55)]">
-        <div className="border-b border-slate-100 p-4 sm:p-6">
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-slate-400"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <label className="text-sm font-semibold text-slate-700">
+            Search
             <input
+              className={`${inputClass} mt-2`}
               type="search"
-              value={searchTerm}
+              value={search}
               onChange={(event) => {
-                setSearchTerm(event.target.value);
-                resetPage();
+                setSearch(event.target.value);
+                setPage(1);
               }}
-              aria-label="Search employees"
-              placeholder="Search by name or employee number"
-              className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-base text-slate-950 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+              placeholder="Name or employee number"
             />
-          </div>
-
-          <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-            Filters
-          </div>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            <FilterSelect
-              label="Department"
-              allLabel="All departments"
+          </label>
+          <label className="text-sm font-semibold text-slate-700">
+            Department
+            <select
+              className={`${inputClass} mt-2`}
               value={department}
-              options={departments}
-              onChange={(value) => {
-                setDepartment(value);
-                resetPage();
+              onChange={(event) => {
+                setDepartment(event.target.value);
+                setPage(1);
               }}
-            />
-            <FilterSelect
-              label="Job title"
-              allLabel="All job titles"
-              value={title}
-              options={titles}
-              onChange={(value) => {
-                setTitle(value);
-                resetPage();
-              }}
-            />
-            <FilterSelect
-              label="Status"
-              allLabel="All statuses"
-              value={status}
-              options={["Active", "Inactive"]}
-              onChange={(value) => {
-                setStatus(value);
-                resetPage();
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6">
-          <p className="text-sm text-slate-600">
-            Directory access excludes salary and private employment information.
-          </p>
-        </div>
-
-        {visibleEmployees.length > 0 ? (
-          <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    <th scope="col" className="px-6 py-3.5">
-                      Employee
-                    </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Employee number
-                    </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Title
-                    </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Department
-                    </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Location
-                    </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {visibleEmployees.map((employee) => (
-                    <tr
-                      key={employee.id}
-                      className="transition-colors hover:bg-slate-50/80"
-                    >
-                      <td className="px-6 py-4">
-                        <Link
-                          href={`/employees/${employee.id}`}
-                          className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
-                        >
-                          <EmployeeIdentity employee={employee} />
-                        </Link>
-                      </td>
-                      <td className="px-6 py-4 text-sm font-medium text-slate-600">
-                        {employee.employeeNumber}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.title}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.department}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-slate-600">
-                        {employee.location}
-                      </td>
-                      <td className="px-6 py-4">
-                        <EmployeeStatusBadge status={employee.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <ul className="divide-y divide-slate-100 md:hidden">
-              {visibleEmployees.map((employee) => (
-                <li key={employee.id} className="p-4">
-                  <Link
-                    href={`/employees/${employee.id}`}
-                    className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <EmployeeIdentity employee={employee} />
-                      <EmployeeStatusBadge status={employee.status} />
-                    </div>
-                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                      <div>
-                        <dt className="text-xs font-medium text-slate-500">
-                          Employee number
-                        </dt>
-                        <dd className="mt-1 font-medium text-slate-700">
-                          {employee.employeeNumber}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-medium text-slate-500">
-                          Department
-                        </dt>
-                        <dd className="mt-1 text-slate-700">
-                          {employee.department}
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="text-xs font-medium text-slate-500">
-                          Title
-                        </dt>
-                        <dd className="mt-1 text-slate-700">
-                          {employee.title}
-                        </dd>
-                      </div>
-                    </dl>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className="px-6 py-16 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
-              <Search className="size-5" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 text-base font-semibold text-slate-900">
-              No employees found
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Try a different search term or clear the filters to see the
-              complete directory.
-            </p>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              disabled={departmentError}
             >
-              Clear filters
-            </button>
+              <option value="">All departments</option>
+              {departments.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-slate-700">
+            Job title
+            <input
+              className={`${inputClass} mt-2`}
+              value={position}
+              onChange={(event) => {
+                setPosition(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search job title"
+            />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">
+            Status
+            <select
+              className={`${inputClass} mt-2`}
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+        </div>
+        {departmentError && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            Unable to load department filters. Refresh to try again.
+          </p>
+        )}
+        <p className="mt-5 text-sm text-slate-500">
+          The directory does not include salary information.
+        </p>
+
+        {loading ? (
+          <p role="status" className="py-10 text-sm text-slate-600">
+            Loading employees...
+          </p>
+        ) : error ? (
+          <p role="alert" className="py-10 text-sm text-red-700">
+            {error}
+          </p>
+        ) : result?.data.length ? (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="py-3 pr-4">Employee</th>
+                  <th className="pr-4">Number</th>
+                  <th className="pr-4">Job title</th>
+                  <th className="pr-4">Department</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {result.data.map((employee) => (
+                  <tr key={employee.id}>
+                    <td className="py-4 pr-4">
+                      <Link
+                        href={`/employees/${employee.id}`}
+                        className="block font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                      >
+                        {employee.first_name} {employee.last_name}
+                      </Link>
+                      <span className="text-slate-500">{employee.email}</span>
+                    </td>
+                    <td className="pr-4">{employee.employee_number}</td>
+                    <td className="pr-4">{employee.position}</td>
+                    <td className="pr-4">
+                      {employee.departments?.name ?? "Unavailable"}
+                    </td>
+                    <td className="capitalize">{employee.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        ) : (
+          <p className="py-10 text-sm text-slate-600">No employees found.</p>
         )}
 
-        <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-sm text-slate-500">
-            Showing{" "}
-            <span className="font-semibold text-slate-700">
-              {firstResult}–{lastResult}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-slate-700">
-              {filteredEmployees.length}
-            </span>{" "}
-            employees
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={safeCurrentPage === 1}
-              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Previous
-            </button>
-            <span className="px-2 text-sm font-medium text-slate-600">
-              Page {safeCurrentPage} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={safeCurrentPage === totalPages}
-              onClick={() =>
-                setCurrentPage((page) => Math.min(totalPages, page + 1))
-              }
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Next
-            </button>
+        {!loading && !error && result && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
+            <p>
+              Showing {first}–{last} of {total} employees
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-40"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-40"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
-  );
-}
-
-type FilterSelectProps = {
-  label: string;
-  allLabel: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-};
-
-function FilterSelect({
-  label,
-  allLabel,
-  value,
-  options,
-  onChange,
-}: FilterSelectProps) {
-  return (
-    <label className="relative block">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 pr-10 text-sm font-medium text-slate-700 outline-none transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-      >
-        <option value="all">{allLabel}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-        aria-hidden="true"
-      />
-    </label>
   );
 }

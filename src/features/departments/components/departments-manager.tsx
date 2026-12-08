@@ -1,146 +1,261 @@
 "use client";
 
-import { Building2, Plus } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-type Department = {
-  id: number;
-  name: string;
-  lead: string;
-  employees: number;
-  status: "Active" | "Inactive";
-};
-const initialDepartments: Department[] = [
-  {
-    id: 1,
-    name: "Engineering",
-    lead: "Avery Morgan",
-    employees: 54,
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Operations",
-    lead: "Amara Okafor",
-    employees: 72,
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Sales",
-    lead: "Mateo Garcia",
-    employees: 60,
-    status: "Active",
-  },
-  {
-    id: 4,
-    name: "Customer Success",
-    lead: "Daniel Martin",
-    employees: 42,
-    status: "Active",
-  },
-  {
-    id: 5,
-    name: "Product",
-    lead: "Ava Thompson",
-    employees: 26,
-    status: "Active",
-  },
-  {
-    id: 6,
-    name: "Finance",
-    lead: "Benjamin Lee",
-    employees: 18,
-    status: "Active",
-  },
-];
+import { apiRequest, ApiClientError } from "@/lib/api-client";
+import type { ApiResponse, PaginatedResponse } from "@/types/api";
+
+type Department = { id: string; name: string; description: string | null };
+type Profile = { role: "admin" | "hr_staff" };
 
 export function DepartmentsManager() {
-  const [departments, setDepartments] = useState(initialDepartments);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [result, setResult] = useState<PaginatedResponse<Department> | null>(
+    null,
+  );
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  function addDepartment(event: FormEvent<HTMLFormElement>) {
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<Department | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      apiRequest<ApiResponse<Profile>>("/api/me", {
+        signal: controller.signal,
+        cache: "no-store",
+      }),
+      apiRequest<PaginatedResponse<Department>>(
+        `/api/departments?page=${page}&pageSize=25`,
+        { signal: controller.signal, cache: "no-store" },
+      ),
+    ])
+      .then(([user, departments]) => {
+        if (!controller.signal.aborted) {
+          setProfile(user.data);
+          setResult(departments);
+          setError("");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setResult(null);
+          setError("Unable to load departments. Please refresh and try again.");
+        }
+      });
+    return () => controller.abort();
+  }, [page, version]);
+
+  async function saveDepartment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const name = String(data.get("name") ?? "").trim();
-    const lead = String(data.get("lead") ?? "").trim();
-    if (!name) return;
-    setDepartments((items) => [
-      ...items,
-      {
-        id: Date.now(),
-        name,
-        lead: lead || "Not assigned",
-        employees: 0,
-        status: "Active",
-      },
-    ]);
-    form.reset();
-    setMessage("Department added locally and ready for the departments API.");
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const body = {
+        name: String(data.get("name") ?? "").trim(),
+        description: String(data.get("description") ?? "").trim() || null,
+      };
+      await apiRequest(
+        editing
+          ? `/api/departments/${encodeURIComponent(editing.id)}`
+          : "/api/departments",
+        { method: editing ? "PATCH" : "POST", body },
+      );
+      setMessage(editing ? "Department updated." : "Department created.");
+      setEditing(null);
+      form.reset();
+      setPage(1);
+      setResult(null);
+      setVersion((value) => value + 1);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to save department.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
+
+  async function removeDepartment(department: Department) {
+    if (
+      !window.confirm(
+        `Delete ${department.name}? Departments with employees cannot be deleted.`,
+      )
+    )
+      return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(
+        `/api/departments/${encodeURIComponent(department.id)}`,
+        { method: "DELETE", headers: { "Content-Type": "application/json" } },
+      );
+      setEditing(null);
+      setMessage("Department deleted.");
+      setPage(1);
+      setResult(null);
+      setVersion((value) => value + 1);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to delete department.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div>
-      <form
-        onSubmit={addDepartment}
-        className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-      >
-        <h2 className="text-lg font-semibold text-slate-950">Add department</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
-          <label>
-            <span className="sr-only">Department name</span>
-            <input
-              required
-              name="name"
-              placeholder="Department name"
-              className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-base outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-            />
-          </label>
-          <label>
-            <span className="sr-only">Department lead</span>
-            <input
-              name="lead"
-              placeholder="Department lead"
-              className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-base outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-            />
-          </label>
-          <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-slate-800">
-            <Plus className="size-4" />
-            Add
-          </button>
-        </div>
-        <p
-          aria-live="polite"
-          className="mt-3 text-sm font-medium text-emerald-700"
+    <div className="mt-8 space-y-6">
+      {profile?.role === "admin" && (
+        <form
+          key={editing?.id ?? "new"}
+          onSubmit={saveDepartment}
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
         >
+          <h2 className="text-lg font-semibold">
+            {editing ? "Edit department" : "Add department"}
+          </h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-800">
+              Name
+              <input
+                name="name"
+                defaultValue={editing?.name ?? ""}
+                required
+                maxLength={100}
+                className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 text-base"
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-800">
+              Description{" "}
+              <span className="font-normal text-slate-500">(optional)</span>
+              <input
+                name="description"
+                defaultValue={editing?.description ?? ""}
+                maxLength={1000}
+                className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 text-base"
+              />
+            </label>
+          </div>
+          <div className="mt-4 flex gap-3">
+            <button
+              disabled={saving}
+              type="submit"
+              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {saving
+                ? "Saving..."
+                : editing
+                  ? "Save changes"
+                  : "Add department"}
+            </button>
+            {editing && (
+              <button
+                disabled={saving}
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="text-sm text-emerald-700">
           {message}
         </p>
-      </form>
-      <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {departments.map((department) => (
-          <article
-            key={department.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      )}
+      {!result && !error ? (
+        <p role="status" className="text-slate-600">
+          Loading departments...
+        </p>
+      ) : result?.data.length === 0 ? (
+        <p className="text-slate-600">No departments found.</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {result?.data.map((department) => (
+            <article
+              key={department.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            >
+              <h2 className="text-lg font-semibold text-slate-950">
+                {department.name}
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                {department.description || "No description"}
+              </p>
+              {profile?.role === "admin" && (
+                <div className="mt-5 flex gap-3">
+                  <button
+                    disabled={saving}
+                    type="button"
+                    onClick={() => {
+                      setEditing(department);
+                      setError("");
+                      setMessage("");
+                    }}
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    disabled={saving}
+                    type="button"
+                    onClick={() => void removeDepartment(department)}
+                    className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+      {result && result.pagination.totalPages > 1 && (
+        <div className="flex items-center justify-end gap-3 text-sm">
+          <button
+            className="rounded border px-3 py-2 disabled:opacity-40"
+            disabled={page <= 1 || saving}
+            onClick={() => {
+              setResult(null);
+              setPage(page - 1);
+            }}
           >
-            <div className="flex items-start justify-between">
-              <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-700">
-                <Building2 className="size-5" />
-              </span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                {department.status}
-              </span>
-            </div>
-            <h2 className="mt-5 text-lg font-semibold text-slate-950">
-              {department.name}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Lead: {department.lead}
-            </p>
-            <p className="mt-4 text-sm font-semibold text-slate-700">
-              {department.employees} employees
-            </p>
-          </article>
-        ))}
-      </div>
+            Previous
+          </button>
+          <span>
+            Page {page} of {result.pagination.totalPages}
+          </span>
+          <button
+            className="rounded border px-3 py-2 disabled:opacity-40"
+            disabled={page >= result.pagination.totalPages || saving}
+            onClick={() => {
+              setResult(null);
+              setPage(page + 1);
+            }}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
