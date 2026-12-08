@@ -1,8 +1,11 @@
 "use client";
 
+import { LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { apiRequest } from "@/lib/api-client";
+import { createClient } from "@/lib/supabase/client";
 import type { ApiResponse } from "@/types/api";
 
 type Profile = {
@@ -16,6 +19,9 @@ type Profile = {
 export function ProfileForm() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  const [signOutError, setSignOutError] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,6 +40,21 @@ export function ProfileForm() {
       });
     return () => controller.abort();
   }, []);
+
+  async function handleSignOut() {
+    setSignOutError("");
+    setIsSigningOut(true);
+
+    try {
+      const { error: authError } = await createClient().auth.signOut();
+      if (authError) throw authError;
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setSignOutError("Unable to sign out. Please try again.");
+      setIsSigningOut(false);
+    }
+  }
 
   if (error)
     return (
@@ -87,6 +108,22 @@ export function ProfileForm() {
           </dd>
         </div>
       </dl>
+      <div className="mt-6 border-t border-slate-100 pt-5">
+        {signOutError && (
+          <p role="alert" className="mb-3 text-sm text-red-700">
+            {signOutError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={isSigningOut}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          {isSigningOut ? "Signing out..." : "Sign out"}
+        </button>
+      </div>
     </section>
   );
 }

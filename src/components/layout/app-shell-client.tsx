@@ -11,12 +11,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
-import { createClient } from "@/lib/supabase/client";
 
 type AppShellProps = {
   children: ReactNode;
@@ -159,8 +158,6 @@ function SidebarContent({
 
 export function AppShellClient({ children, profile }: AppShellProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [signOutError, setSignOutError] = useState("");
-  const router = useRouter();
   const initials = profile.full_name
     .trim()
     .split(/\s+/)
@@ -169,18 +166,6 @@ export function AppShellClient({ children, profile }: AppShellProps) {
     .join("")
     .toUpperCase();
   const roleLabel = profile.role === "admin" ? "Administrator" : "HR staff";
-
-  async function handleSignOut() {
-    setSignOutError("");
-    try {
-      const { error } = await createClient().auth.signOut();
-      if (error) throw error;
-      router.replace("/login");
-      router.refresh();
-    } catch {
-      setSignOutError("Unable to sign out. Please try again.");
-    }
-  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -224,16 +209,6 @@ export function AppShellClient({ children, profile }: AppShellProps) {
         <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
             <div className="flex items-center gap-3">
-              <span role="alert" className="text-sm text-red-700">
-                {signOutError}
-              </span>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="text-sm font-semibold text-slate-700 hover:text-slate-950"
-              >
-                Sign out
-              </button>
               <button
                 type="button"
                 aria-label="Open navigation"
